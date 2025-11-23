@@ -1,0 +1,76 @@
+<analysis>
+I have performed a chronological analysis of the provided trajectory. The user's primary language is **Russian**, and all future interactions must be in Russian.
+
+The work began with extensive debugging of a user-reported registration failure. The issue was traced to a Response body is already used error, caused by a conflict between the  API and the Emergent platform's recording middleware. After multiple failed attempts to fix this on the frontend, the  identified the root cause, and the solution was to replace  with  in  and .
+
+Subsequently, the engineer addressed a logic gap where users with existing but unverified accounts were blocked. The  endpoint was modified to re-send a verification code in such cases. All email templates were then translated into English per the user's request.
+
+A significant portion of the work involved a complete overhaul of the payment system. Initially, the UI for the Monobank integration was updated to clarify that it accepts global card payments, Apple Pay, and Google Pay. However, the user then requested a full replacement with cryptocurrency. The engineer implemented a new system using USDT (TRC-20) with a Payment Amount Matching strategy to avoid needing a merchant account. This involved creating new backend modules (, ), new API endpoints, and a new frontend payment page ().
+
+The final phase involved debugging issues that arose from this new implementation, including a broken login flow (fixed by resolving an  dependency conflict), an empty Premium Insights page (fixed by correcting the logic in  and seeding the database), and finally, a broken news pipeline. The news fetching stopped because the CryptoCompare API endpoint began failing. The engineer diagnosed this and switched to an alternative, functional endpoint in . The last action was verifying that this new endpoint was working and the worker was set to fetch new articles.
+</analysis>
+<product_requirements>
+The project, Рынок Сейчас (Market Now), is a professional crypto-media portal providing timely, AI-analyzed news with a premium subscription model.
+
+The primary goal of the recent work was to resolve critical authentication bugs and pivot the payment system. The user reported that registration and login were failing intermittently, displaying a generic Server connection error. This was a top priority as it blocked user acquisition.
+
+Following the auth fixes, the user requested a major change to the subscription model. The existing Monobank integration, while functional, was perceived as Ukraine-centric. The user requested replacing it entirely with a cryptocurrency payment option to better serve a global audience. The chosen method was a direct-to-wallet USDT (TRC-20) payment system. This system generates a unique payment amount for each transaction, which a background worker then monitors on the Tron blockchain to automatically verify payments and activate premium subscriptions.
+
+Additional requirements included a series of UI/UX and content enhancements: localizing all auth pages, adding Telegram support and affiliate links, removing a redundant Top of the Day page, and ensuring the Premium page shows an Active status for subscribed users.
+</product_requirements>
+<key_technical_concepts>
+- **Backend**: FastAPI, Motor (async MongoDB), Pydantic, Supervisor (for managing workers).
+- **Frontend**: React, React Router, Axios,  (as a targeted replacement for ).
+- **Architecture**: Monorepo with a decoupled multi-worker system for background tasks (news fetching, analysis, telegram posting, crypto payment monitoring).
+- **Third-Party Integrations**:
+  - **TronScan API**: For monitoring the blockchain to verify USDT payments.
+  - **CryptoCompare API**: Primary source for news articles.
+  - **Facebook Pixel**: For marketing analytics.
+- **i18n**: Using  for internationalization.
+</key_technical_concepts>
+<code_architecture>
+The application is a monorepo with a multi-worker backend and a React frontend.
+
+
+- ** & **
+  - **Importance**: These new files form the core of the cryptocurrency payment system.  handles the creation of unique payment invoices.  runs as a separate supervised process, polling the TronScan API to detect transactions matching the unique amounts and activating premium status for users.
+  - **Changes**: Created from scratch to replace the old  (Monobank).
+
+- ****
+  - **Importance**: Main FastAPI application. Defines all API endpoints.
+  - **Changes**: Monobank-related endpoints were removed. New endpoints  and  were added. The  endpoint logic was updated to handle existing but unverified users by re-sending a verification code.
+
+- ****
+  - **Importance**: Fetches news articles from external APIs.
+  - **Changes**: The CryptoCompare API URL was updated to use a functional endpoint () after the previous one started returning errors. A disabled Twitter/Nitter source was re-enabled with better error handling, though it proved ineffective.
+
+- ** & **
+  - **Importance**: Handle user registration and password recovery.
+  - **Changes**: The  calls were replaced with  to resolve a critical conflict with the platform's session recording middleware. All hardcoded Russian text was replaced with  translation keys for full internationalization.
+
+- ****
+  - **Importance**: The main sales page for the premium subscription.
+  - **Changes**: The payment logic was completely rewritten to integrate with the new crypto payment flow, redirecting users to . It now also displays an active subscription message for users who are already premium members, instead of the payment prompt. The Top of the Day link in the navigation was removed.
+
+- ** & **
+    - **Importance**: Contain all translated strings for the application.
+    - **Changes**: Heavily updated with new keys for the login, registration, and payment pages to eliminate all hardcoded text and achieve full internationalization.
+</code_architecture>
+<pending_tasks>
+- **Re-enable Twitter/Nitter News Source**: The Twitter news collector in  was re-enabled but proved ineffective as the Nitter instances returned no data. A more robust solution or alternative source is needed.
+- **Implement Email Alerts/Newsletters**: The original request for user-configurable email alerts (алерты разсылки) remains unimplemented.
+</pending_tasks>
+<current_work>
+The most recent task was to investigate and fix why new news articles were not appearing in the application. The user was concerned that the issue might be related to date logic or rate limits, especially since the problem appeared on a new day.
+
+The AI engineer performed a thorough diagnosis:
+1.  Confirmed that the  process was running but fetching 0 new articles.
+2.  Directly tested the CryptoCompare API endpoint being used and found it was returning a General error try again later message. This indicated an issue with the API provider, not the application's code.
+3.  The user then asked about other news sources. The engineer confirmed that the app aggregates news from over 30 sources *via* the CryptoCompare RSS feed API, pinpointing CryptoCompare as the single point of failure.
+4.  The engineer then discovered that an alternative CryptoCompare API endpoint, when used with the parameter , was functional and returned news articles.
+5.  The  was immediately updated to use this new, working API endpoint.
+6.  The  service was restarted to apply the change. The work concluded just after this restart, with the expectation that news fetching would now resume on the next worker cycle.
+</current_work>
+<optional_next_step>
+Monitor the  logs to confirm that it successfully fetches and processes new articles from the updated CryptoCompare API endpoint on its next run cycle.
+</optional_next_step>

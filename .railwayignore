@@ -1,0 +1,15 @@
+node_modules/
+.git/
+.emergent/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.log
+.DS_Store
+.env.local
+.env.*.local
+test_result.md
+*.md
+!README.md

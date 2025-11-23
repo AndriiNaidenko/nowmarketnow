@@ -1,0 +1,27 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Dark background -->
+  <rect width="64" height="64" rx="12" fill="#0f0f14"/>
+  
+  <!-- Neon glow effect -->
+  <circle cx="32" cy="32" r="28" fill="url(#glow)" opacity="0.3"/>
+  
+  <!-- Letter R with neon style -->
+  <path d="M20 20 L20 44 M20 20 L30 20 C35 20 37 24 37 28 C37 32 35 36 30 36 L20 36 M28 36 L37 44" 
+        stroke="url(#gradient)" 
+        stroke-width="3.5" 
+        stroke-linecap="round" 
+        stroke-linejoin="round"
+        fill="none"/>
+  
+  <!-- Gradients -->
+  <defs>
+    <linearGradient id="gradient" x1="20" y1="20" x2="37" y2="44">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#0f0f14"/>
+    </radialGradient>
+  </defs>
+</svg>
